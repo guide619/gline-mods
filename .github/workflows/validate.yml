@@ -1,0 +1,12 @@
+name: validate
+on:
+  pull_request:
+  push:
+    branches: [master]
+jobs:
+  json:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The mod tests and tsc need the Claude Code runtime, which CI does not have, so only manifests are checked.
+      - run: git ls-files '*.json' | xargs -I{} sh -c 'jq empty "{}" || exit 255'
