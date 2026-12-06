@@ -51,6 +51,7 @@ export const register: Register = on => {
     const tty = id.replace('/dev/', '')
     if (!tty.startsWith('ttys')) return { text: 'Usage: /session-label ttys001 <label>' }
     const label = words.join(' ')
+    // Empty text from the input clears the label.
     const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
     if (label) labels[tty] = label
     else delete labels[tty]
@@ -59,7 +60,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Button, Input, Text } = $.ui.resolve(e)
     const home = (await $.env.get('HOME')) ?? ''
     const now = Date.now()
 
@@ -99,6 +100,14 @@ export const register: Register = on => {
             <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
             <Text>{` ${s.label ? `${s.label} ` : ''}(${s.tty.slice(5)}) ${s.cwd}`}</Text>
           </Button>
+        ))}
+        {rows.map(s => (
+          <Input
+            key={`label-${s.tty}`}
+            placeholder={s.label ? 'edit label, Enter saves' : 'add label, Enter saves'}
+            submitLabel="save"
+            onSubmit={text => void $.command.run({ command: 'session-label', args: `${s.tty} ${text}` })}
+          />
         ))}
       </Box>
     )
