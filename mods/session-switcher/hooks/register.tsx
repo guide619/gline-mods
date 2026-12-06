@@ -97,6 +97,8 @@ export const register: Register = on => {
             </Button>
             <Button
               key={`close-${s.tty}`}
+              plain
+              label="✕"
               onPress={() =>
                 // Terminal asks before closing a window with a process still running.
                 void $.process.run([
@@ -106,7 +108,6 @@ export const register: Register = on => {
                 ])
               }
             >
-              <Text color="red">✕</Text>
             </Button>
             <Input
               key={`label-${s.tty}`}
