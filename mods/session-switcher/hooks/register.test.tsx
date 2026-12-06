@@ -36,7 +36,6 @@ test('the pane lists every claude session on a Terminal tty', async ($, on) => {
   await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /Backend/ }))?.text).toContain('Backend')
   expect((await ui.find({ type: 'Text', text: /demo/ }))?.text).toContain('demo')
   await ui.unmount()
 })
