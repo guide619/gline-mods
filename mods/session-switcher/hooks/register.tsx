@@ -80,7 +80,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rows.length === 0 && <Text dimColor>No Claude sessions in Terminal.</Text>}
         {rows.map(s => (
-          <Box key={`session-${s.tty}`} flexDirection="row" gap={2}>
+          <Box key={`session-${s.tty}`} flexDirection="row" gap={1}>
             <Button
               key={`session-${s.tty}`}
               onPress={() =>
