@@ -87,27 +87,27 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rows.length === 0 && <Text dimColor>No Claude sessions in Terminal.</Text>}
         {rows.map(s => (
-          <Button
-            key={`session-${s.tty}`}
-            onPress={() =>
-              void $.process.run([
-                'osascript',
-                '-e',
-                `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is ${appleQuote(s.tty)}) to true\nend tell`,
-              ])
-            }
-          >
-            <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
-            <Text>{` ${s.label ? `${s.label} ` : ''}(${s.tty.slice(5)}) ${s.cwd}`}</Text>
-          </Button>
-        ))}
-        {rows.map(s => (
-          <Input
-            key={`label-${s.tty}`}
-            placeholder={s.label ? 'edit label, Enter saves' : 'add label, Enter saves'}
-            submitLabel="save"
-            onSubmit={text => void $.command.run({ command: 'session-label', args: `${s.tty} ${text}` })}
-          />
+          <Box key={`session-${s.tty}`} flexDirection="row">
+            <Button
+              key={`session-${s.tty}`}
+              onPress={() =>
+                void $.process.run([
+                  'osascript',
+                  '-e',
+                  `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is ${appleQuote(s.tty)}) to true\nend tell`,
+                ])
+              }
+            >
+              <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
+              <Text>{` ${s.label ? `${s.label} ` : ''}(${s.tty.slice(5)}) ${s.cwd}`}</Text>
+            </Button>
+            <Input
+              key={`label-${s.tty}`}
+              placeholder={s.label ? 'edit label' : 'add label'}
+              submitLabel="save"
+              onSubmit={text => void $.command.run({ command: 'session-label', args: `${s.tty} ${text}` })}
+            />
+          </Box>
         ))}
       </Box>
     )
