@@ -90,7 +90,7 @@ export const register: Register = on => {
             key={`session-${s.tty}`}
             flexDirection="row"
             gap={1}
-            backgroundColor={s.tty === front ? 'suggestion' : undefined}
+            backgroundColor={s.tty === front ? 'permission' : undefined}
           >
             <Button
               key={`session-${s.tty}`}
