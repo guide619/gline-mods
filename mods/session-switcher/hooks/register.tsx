@@ -67,16 +67,23 @@ export const register: Register = on => {
       .filter(([tty, , comm]) => tty?.startsWith('ttys') && comm === 'claude')
 
     const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
-    // The folder of the session showing this pane; its row is highlighted (works in any terminal, not only Terminal).
-    const here = await $.session.cwd()
+    // The id of the session showing this pane; its row is highlighted (works in any terminal, not only Terminal).
+    const me = await $.session.id()
     const rows = await Promise.all(
       procs.map(async ([tty, pid]) => {
         const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
         const cwd = lsof.stdout.split('\n').find(l => l.startsWith('n'))?.slice(1) ?? ''
-        // Claude writes each process's own state (busy or idle) to ~/.claude/sessions/<pid>.json.
+        // Claude writes each process's own state (busy or idle, and its sessionId) to ~/.claude/sessions/<pid>.json.
         const meta = `${home}/.claude/sessions/${pid}.json`
         const state = (await $.fs.exists(meta)) ? JSON.parse(await $.fs.read(meta)) : {}
-        return { tty: `/dev/${tty}`, pid, cwd, isRunning: state.status === 'busy', label: labels[tty] }
+        return {
+          tty: `/dev/${tty}`,
+          pid,
+          cwd,
+          sessionId: state.sessionId as string | undefined,
+          isRunning: state.status === 'busy',
+          label: labels[tty],
+        }
       }),
     )
 
@@ -88,7 +95,7 @@ export const register: Register = on => {
             key={`session-${s.tty}`}
             flexDirection="row"
             gap={1}
-            backgroundColor={s.cwd === here ? '#2b3a55' : undefined}
+            backgroundColor={s.sessionId === me ? '#2b3a55' : undefined}
           >
             <Button
               key={`session-${s.tty}`}

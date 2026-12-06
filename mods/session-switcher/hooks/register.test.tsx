@@ -18,6 +18,7 @@ test('the pane lists every claude session on a Terminal tty', async ($, on) => {
   on('command.register', () => ({ value: { command: 'session-new' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('clock.every', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'sid-a' }))
   on('session.cwd', () => ({ value: '/work/demo' }))
   on('env.get', () => ({ value: '/Users/x' }))
   on('fs.exists', () => ({ value: false }))
@@ -44,6 +45,7 @@ test('a row shows running only when its own session is busy', async ($, on) => {
   on('command.register', () => ({ value: { command: 'session-new' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('clock.every', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'sid-a' }))
   on('session.cwd', () => ({ value: '/work/demo' }))
   on('env.get', () => ({ value: '/Users/x' }))
   on('fs.exists', () => ({ value: true }))
@@ -67,21 +69,27 @@ test('a row shows running only when its own session is busy', async ($, on) => {
   await ui.unmount()
 })
 
-test('the row of the session showing the pane is highlighted', async ($, on) => {
+test('only the row of the session showing the pane is highlighted, even when folders match', async ($, on) => {
+  // Both sessions run in /work/demo; the pane's own sessionId tells them apart.
+  const sessionOf: Record<string, string> = { '123': 'sid-a', '456': 'sid-b' }
   on('command.register', () => ({ value: { command: 'session-new' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('clock.every', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'sid-b' }))
   on('session.cwd', () => ({ value: '/work/demo' }))
   on('env.get', () => ({ value: '/Users/x' }))
-  on('fs.exists', () => ({ value: false }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.read', (_, e) => {
+    const pid = e.path.match(/(\d+)\.json$/)?.[1] ?? ''
+    return { value: JSON.stringify({ status: 'idle', sessionId: sessionOf[pid] }) }
+  })
   on('store.get', () => ({ value: {} }))
   on('process.run', (_, e) => {
     if (e.argv[0] === 'ps') {
       return { value: { exitCode: 0, stdout: 'ttys001 123 claude\nttys002 456 claude\n', stderr: '' } }
     }
     if (e.argv[0] === 'lsof') {
-      const cwd = e.argv.includes('456') ? '/work/other' : '/work/demo'
-      return { value: { exitCode: 0, stdout: `p${e.argv[4]}\nfcwd\nn${cwd}\n`, stderr: '' } }
+      return { value: { exitCode: 0, stdout: `p${e.argv[3]}\nfcwd\nn/work/demo\n`, stderr: '' } }
     }
     return { value: { exitCode: 0, stdout: '', stderr: '' } }
   })
