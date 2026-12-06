@@ -106,7 +106,16 @@ export const register: Register = on => {
               label="✎"
               placeholder={s.label ? s.label : 'label'}
               submitLabel="save"
-              onSubmit={text => void $.command.run({ command: 'session-label', args: `${s.tty} ${text}` })}
+              onSubmit={async text => {
+                // Saves here, not through $.command.run: a plugin's own run call is refused without origin and presentation.
+                const tty = s.tty.slice(5)
+                const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
+                const label = text.trim()
+                if (label) labels[tty] = label
+                else delete labels[tty]
+                await $.store.set(LABELS, labels)
+                void $.ui.invalidate('ui.render')
+              }}
             />
           </Box>
         ))}
