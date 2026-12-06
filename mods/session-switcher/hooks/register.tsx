@@ -98,6 +98,7 @@ export const register: Register = on => {
             <Button
               key={`close-${s.tty}`}
               plain
+              dimColor
               label="✕"
               onPress={() =>
                 // Terminal asks before closing a window with a process still running.
