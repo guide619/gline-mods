@@ -17,6 +17,7 @@ Then install any plugin:
 /plugin install done-sound@gline-mods
 /plugin install gline-git-status@gline-mods
 /plugin install model-status@gline-mods
+/plugin install session-switcher@gline-mods
 ```
 
 Restart Claude Code if a plugin does not show up.
@@ -28,6 +29,7 @@ Restart Claude Code if a plugin does not show up.
 | detail-levels | Reply detail levels with a click row and `/detail` |
 | done-sound | Chime when a reply finishes |
 | gline-git-status | Band above the prompt: git branch, ticket, changes vs master, sync state and context bar |
+| session-switcher | Opens new Claude sessions in Terminal windows and lists them on the left with running or idle status; click one to switch to it. |
 | model-status | Model and effort buttons above the prompt; click or Tab to switch |
 
 ## Update
