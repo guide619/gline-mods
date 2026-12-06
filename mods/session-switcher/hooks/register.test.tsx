@@ -41,6 +41,33 @@ test('the pane lists every claude session on a Terminal tty', async ($, on) => {
   await ui.unmount()
 })
 
+test('a row shows running only when its own session is busy', async ($, on) => {
+  on('command.register', () => ({ value: { command: 'session-new' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('session.cwd', () => ({ value: '/work/demo' }))
+  on('env.get', () => ({ value: '/Users/x' }))
+  on('fs.exists', () => ({ value: true }))
+  on('fs.read', () => ({ value: '{"status":"busy"}' }))
+  on('store.get', () => ({ value: {} }))
+  on('process.run', (_, e) => {
+    if (e.argv[0] === 'ps') {
+      return { value: { exitCode: 0, stdout: 'ttys001 123 claude\n', stderr: '' } }
+    }
+    if (e.argv[0] === 'lsof') {
+      return { value: { exitCode: 0, stdout: 'p123\nfcwd\nn/work/demo\n', stderr: '' } }
+    }
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /running/ }))?.text).toContain('running')
+  await ui.unmount()
+})
+
 test('/session-label saves a label per tty and clears it when empty', async ($, on) => {
   let saved: Record<string, string> = { ttys002: 'Old' }
   on('store.get', () => ({ value: saved }))

@@ -1,17 +1,11 @@
 import type { Register } from 'claude-code'
 
 const PANE = 'sessions'
-// A session whose transcript was written this recently counts as running.
-const RUNNING_MS = 20_000
 // User labels keyed by tty name (ttys001), so two sessions in one folder can be told apart.
 const LABELS = 'labels'
 
 const appleQuote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
-
-// Claude Code keeps each session's transcript under its cwd, with non-alphanumerics as "-".
-const transcriptDir = (home: string, cwd: string) =>
-  `${home}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}`
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -62,7 +56,6 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Input, Text } = $.ui.resolve(e)
     const home = (await $.env.get('HOME')) ?? ''
-    const now = Date.now()
 
     // Every running claude process on a Terminal tty, with the folder it runs in.
     const ps = await $.process.run(['ps', '-axo', 'tty=,pid=,comm='])
@@ -76,10 +69,10 @@ export const register: Register = on => {
       procs.map(async ([tty, pid]) => {
         const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
         const cwd = lsof.stdout.split('\n').find(l => l.startsWith('n'))?.slice(1) ?? ''
-        const dir = transcriptDir(home, cwd)
-        const files = (await $.fs.exists(dir)) ? await $.fs.list(dir) : []
-        const last = Math.max(0, ...files.map(f => f.mtimeMs ?? 0))
-        return { tty: `/dev/${tty}`, cwd, isRunning: now - last < RUNNING_MS, label: labels[tty] }
+        // Claude writes each process's own state (busy or idle) to ~/.claude/sessions/<pid>.json.
+        const meta = `${home}/.claude/sessions/${pid}.json`
+        const state = (await $.fs.exists(meta)) ? JSON.parse(await $.fs.read(meta)) : {}
+        return { tty: `/dev/${tty}`, cwd, isRunning: state.status === 'busy', label: labels[tty] }
       }),
     )
 
