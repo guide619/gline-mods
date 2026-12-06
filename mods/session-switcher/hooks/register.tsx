@@ -86,10 +86,14 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rows.length === 0 && <Text dimColor>No Claude sessions in Terminal.</Text>}
         {rows.map(s => (
-          <Box key={`session-${s.tty}`} flexDirection="row" gap={1}>
+          <Box
+            key={`session-${s.tty}`}
+            flexDirection="row"
+            gap={1}
+            backgroundColor={s.tty === front ? 'suggestion' : undefined}
+          >
             <Button
               key={`session-${s.tty}`}
-              variant={s.tty === front ? 'primary' : 'secondary'}
               onPress={() =>
                 void $.process.run([
                   'osascript',
