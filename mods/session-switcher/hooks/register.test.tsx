@@ -67,6 +67,34 @@ test('a row shows running only when its own session is busy', async ($, on) => {
   await ui.unmount()
 })
 
+test('the row of the session showing the pane is highlighted', async ($, on) => {
+  on('command.register', () => ({ value: { command: 'session-new' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('session.cwd', () => ({ value: '/work/demo' }))
+  on('env.get', () => ({ value: '/Users/x' }))
+  on('fs.exists', () => ({ value: false }))
+  on('store.get', () => ({ value: {} }))
+  on('process.run', (_, e) => {
+    if (e.argv[0] === 'ps') {
+      return { value: { exitCode: 0, stdout: 'ttys001 123 claude\nttys002 456 claude\n', stderr: '' } }
+    }
+    if (e.argv[0] === 'lsof') {
+      const cwd = e.argv.includes('456') ? '/work/other' : '/work/demo'
+      return { value: { exitCode: 0, stdout: `p${e.argv[4]}\nfcwd\nn${cwd}\n`, stderr: '' } }
+    }
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  const rows = (await ui.findAll({ type: 'Box' })).filter(r => r.props?.backgroundColor === '#2b3a55')
+  expect(rows.length).toBe(1)
+  await ui.unmount()
+})
+
 test('/session-label saves a label per tty and clears it when empty', async ($, on) => {
   let saved: Record<string, string> = { ttys002: 'Old' }
   on('store.get', () => ({ value: saved }))

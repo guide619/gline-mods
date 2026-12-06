@@ -67,10 +67,8 @@ export const register: Register = on => {
       .filter(([tty, , comm]) => tty?.startsWith('ttys') && comm === 'claude')
 
     const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
-    // The tty of the Terminal tab in front, so its row can be highlighted.
-    const front = (
-      await $.process.run(['osascript', '-e', 'tell application "Terminal" to tty of selected tab of front window'])
-    ).stdout.trim()
+    // The folder of the session showing this pane; its row is highlighted (works in any terminal, not only Terminal).
+    const here = await $.session.cwd()
     const rows = await Promise.all(
       procs.map(async ([tty, pid]) => {
         const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
@@ -90,7 +88,7 @@ export const register: Register = on => {
             key={`session-${s.tty}`}
             flexDirection="row"
             gap={1}
-            backgroundColor={s.tty === front ? '#2b3a55' : undefined}
+            backgroundColor={s.cwd === here ? '#2b3a55' : undefined}
           >
             <Button
               key={`session-${s.tty}`}
