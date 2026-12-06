@@ -4,7 +4,8 @@ const PANE = 'sessions'
 // A session that wrote its transcript this recently counts as running.
 const RUNNING_MS = 20_000
 
-type Session = { id: number; cwd: string; windowId: number }
+// Terminal's window `id` is unreadable on current macOS, so a window is found by its tab's tty.
+type Session = { id: number; cwd: string; tty: string }
 
 // Session-only: a reload starts the list over, the Terminal windows stay open.
 let sessions: Session[] = []
@@ -33,17 +34,17 @@ export const register: Register = on => {
     const cwd = e.args.trim() || (await $.session.cwd())
     const script = [
       'tell application "Terminal"',
-      `do script ${appleQuote(`cd ${shellQuote(cwd)} && claude`)}`,
-      'return id of front window',
+      `set t to do script ${appleQuote(`cd ${shellQuote(cwd)} && claude`)}`,
+      'return tty of t',
       'end tell',
     ].join('\n')
     const ran = await $.process.run(['osascript', '-e', script])
-    const windowId = Number(ran.stdout.trim())
-    if (ran.exitCode !== 0 || !Number.isInteger(windowId)) {
+    const tty = ran.stdout.trim()
+    if (ran.exitCode !== 0 || !/^\/dev\/ttys\d+$/.test(tty)) {
       return { text: `Could not open a Terminal window: ${ran.stderr.trim()}` }
     }
 
-    sessions = [...sessions, { id: sessions.length + 1, cwd, windowId }]
+    sessions = [...sessions, { id: sessions.length + 1, cwd, tty }]
     await $.ui.open({ id: PANE, title: 'Sessions' })
 
     return { text: `Opened a Claude session in ${cwd}.` }
@@ -73,7 +74,7 @@ export const register: Register = on => {
               void $.process.run([
                 'osascript',
                 '-e',
-                `tell application "Terminal" to activate\ntell application "Terminal" to set frontmost of (first window whose id is ${s.windowId}) to true`,
+                `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is "${s.tty}") to true\nend tell`,
               ])
             }
           >
