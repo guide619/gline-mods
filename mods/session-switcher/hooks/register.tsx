@@ -92,12 +92,12 @@ export const register: Register = on => {
               }
             >
               <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
+              {s.label && <Text color="cyan">{` ${s.label}`}</Text>}
               <Text color="magenta">{` ${s.cwd.split('/').pop()}`}</Text>
             </Button>
             <Input
               key={`label-${s.tty}`}
               label="✎"
-              placeholder={s.label ? s.label : 'label'}
               submitLabel="save"
               onSubmit={async text => {
                 // Saves here, not through $.command.run: a plugin's own run call is refused without origin and presentation.
