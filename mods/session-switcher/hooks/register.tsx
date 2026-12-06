@@ -99,7 +99,7 @@ export const register: Register = on => {
               }
             >
               <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
-              <Text>{` ${s.label ? `${s.label} ` : ''}(${s.tty.slice(5)}) ${s.cwd.split('/').pop()}`}</Text>
+              <Text>{` ${s.label ? `${s.label} ` : ''}${s.cwd.split('/').pop()}`}</Text>
             </Button>
             <Input
               key={`label-${s.tty}`}
