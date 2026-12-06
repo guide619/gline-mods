@@ -1,20 +1,13 @@
 import type { Register } from 'claude-code'
 
 const PANE = 'sessions'
-// A session that wrote its transcript this recently counts as running.
+// A session whose transcript was written this recently counts as running.
 const RUNNING_MS = 20_000
 
-// Terminal's window `id` is unreadable on current macOS, so a window is found by its tab's tty.
-type Session = { id: number; cwd: string; tty: string }
-
-// Session-only: a reload starts the list over, the Terminal windows stay open.
-let sessions: Session[] = []
-
-// AppleScript and shell quoting for the one command each window runs.
 const appleQuote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
-// Claude Code stores a session's transcript under its cwd with non-alphanumerics as "-".
+// Claude Code keeps each session's transcript under its cwd, with non-alphanumerics as "-".
 const transcriptDir = (home: string, cwd: string) =>
   `${home}/.claude/projects/${cwd.replace(/[^a-zA-Z0-9]/g, '-')}`
 
@@ -24,7 +17,8 @@ export const register: Register = on => {
       name: 'session-new',
       description: 'Open a new Claude session in a new Terminal window',
     })
-    // Redraw every two seconds so the status dots follow the transcripts.
+    await $.ui.open({ id: PANE, title: 'Sessions' })
+    // Redraw every two seconds so the list and the status dots follow the sessions.
     $.clock.every(2000, () => void $.ui.invalidate('ui.render'))
 
     return next(e)
@@ -39,13 +33,9 @@ export const register: Register = on => {
       'end tell',
     ].join('\n')
     const ran = await $.process.run(['osascript', '-e', script])
-    const tty = ran.stdout.trim()
-    if (ran.exitCode !== 0 || !/^\/dev\/ttys\d+$/.test(tty)) {
+    if (ran.exitCode !== 0) {
       return { text: `Could not open a Terminal window: ${ran.stderr.trim()}` }
     }
-
-    sessions = [...sessions, { id: sessions.length + 1, cwd, tty }]
-    await $.ui.open({ id: PANE, title: 'Sessions' })
 
     return { text: `Opened a Claude session in ${cwd}.` }
   })
@@ -55,26 +45,35 @@ export const register: Register = on => {
     const home = (await $.env.get('HOME')) ?? ''
     const now = Date.now()
 
+    // Every running claude process on a Terminal tty, with the folder it runs in.
+    const ps = await $.process.run(['ps', '-axo', 'tty=,pid=,comm='])
+    const procs = ps.stdout
+      .split('\n')
+      .map(line => line.trim().split(/\s+/))
+      .filter(([tty, , comm]) => tty?.startsWith('ttys') && comm === 'claude')
+
     const rows = await Promise.all(
-      sessions.map(async s => {
-        const dir = transcriptDir(home, s.cwd)
+      procs.map(async ([tty, pid]) => {
+        const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
+        const cwd = lsof.stdout.split('\n').find(l => l.startsWith('n'))?.slice(1) ?? ''
+        const dir = transcriptDir(home, cwd)
         const files = (await $.fs.exists(dir)) ? await $.fs.list(dir) : []
         const last = Math.max(0, ...files.map(f => f.mtimeMs ?? 0))
-        return { ...s, isRunning: now - last < RUNNING_MS }
+        return { tty: `/dev/${tty}`, cwd, isRunning: now - last < RUNNING_MS }
       }),
     )
 
     return (
       <Box flexDirection="column">
-        {rows.length === 0 && <Text dimColor>No sessions yet. Run /session-new.</Text>}
+        {rows.length === 0 && <Text dimColor>No Claude sessions in Terminal.</Text>}
         {rows.map(s => (
           <Button
-            key={`session-${s.id}`}
+            key={`session-${s.tty}`}
             onPress={() =>
               void $.process.run([
                 'osascript',
                 '-e',
-                `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is "${s.tty}") to true\nend tell`,
+                `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is ${appleQuote(s.tty)}) to true\nend tell`,
               ])
             }
           >

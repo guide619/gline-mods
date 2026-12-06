@@ -14,18 +14,25 @@ const PANE = {
   },
 } as const
 
-test('a pane shows the session it opened', async ($, on) => {
+test('the pane lists every claude session on a Terminal tty', async ($, on) => {
   on('command.register', () => ({ value: { command: 'session-new' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: '/dev/ttys001\n', stderr: '' } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('session.cwd', () => ({ value: '/work/demo' }))
   on('env.get', () => ({ value: '/Users/x' }))
   on('fs.exists', () => ({ value: false }))
+  on('process.run', (_, e) => {
+    if (e.argv[0] === 'ps') {
+      return { value: { exitCode: 0, stdout: 'ttys001 123 claude\nttys002 9 zsh\n', stderr: '' } }
+    }
+    if (e.argv[0] === 'lsof') {
+      return { value: { exitCode: 0, stdout: 'p123\nfcwd\nn/work/demo\n', stderr: '' } }
+    }
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.cwd', () => ({ value: '/work/demo' }))
-  on('clock.every', () => ({ value: undefined }))
 
   await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
-  await $.command.run({ command: 'session-new', args: '' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect((await ui.find({ type: 'Text', text: /demo/ }))?.text).toContain('demo')
