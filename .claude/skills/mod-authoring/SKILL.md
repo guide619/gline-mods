@@ -7,11 +7,11 @@ description: Create or update a mod in the gline-mods marketplace (this repo). U
 
 Each mod is a folder at the repo root:
 
-- `<mod>/.claude-plugin/plugin.json`: name, version, description.
-- `<mod>/hooks/hooks.json`: `{ "modules": ["./register.tsx"] }`.
-- `<mod>/hooks/register.tsx`: `export const register: Register = on => { ... }`.
-- `<mod>/hooks/register.test.tsx`: optional, uses `claude-code/testing`. See `detail-levels/hooks/register.test.tsx`.
-- `<mod>/tsconfig.json`: extends `./.claude-plugin/types/tsconfig.json`.
+- `mods/<mod>/.claude-plugin/plugin.json`: name, version, description.
+- `mods/<mod>/hooks/hooks.json`: `{ "modules": ["./register.tsx"] }`.
+- `mods/<mod>/hooks/register.tsx`: `export const register: Register = on => { ... }`.
+- `mods/<mod>/hooks/register.test.tsx`: optional, uses `claude-code/testing`. See `mods/detail-levels/hooks/register.test.tsx`.
+- `mods/<mod>/tsconfig.json`: extends `./.claude-plugin/types/tsconfig.json`.
 
 For the engine API (events, `$`, `ui.render`, streaming hooks, `$.store`, `$.state`), use the `plugin-authoring` skill. Do not copy API detail into this skill.
 
@@ -29,7 +29,7 @@ For the engine API (events, `$`, `ui.render`, streaming hooks, `$.store`, `$.sta
 4. **Validate.** Run `claude plugin validate .` from the repo root.
    Done when: it prints "Validation passed". The existing author and icon warnings are expected.
 
-5. **Version and sync.** Bump `version` in `<mod>/.claude-plugin/plugin.json` (minor for a feature, patch for a fix). Make the description match in `plugin.json`, `.claude-plugin/marketplace.json` and the README table.
+5. **Version and sync.** Bump `version` in `mods/<mod>/.claude-plugin/plugin.json` (minor for a feature, patch for a fix). Make the description match in `plugin.json`, `.claude-plugin/marketplace.json` and the README table.
    Done when: the three descriptions are identical.
 
 6. **New mod only:** add an entry to `plugins` in `.claude-plugin/marketplace.json` and a row in the README table.

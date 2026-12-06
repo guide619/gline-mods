@@ -38,12 +38,11 @@ Restart Claude Code if a plugin does not show up.
 
 ## Add a plugin
 
-A plugin is a folder at the repo root. It can hold mods, skills, or both.
+Plugins are grouped by kind: mods live in `mods/<name>/`, and skill plugins will live in `skills/<name>/`.
 
-1. Create `<name>/` with `.claude-plugin/plugin.json`.
-2. For a mod, add `hooks/hooks.json` and its module (see the `mod-authoring` skill). For a skill, add `skills/<skill>/SKILL.md`. A plugin can have both.
-3. Add `{ "name": "<name>", "source": "./<name>", "description": "..." }` to `plugins` in `.claude-plugin/marketplace.json`.
-4. Run `claude plugin validate .`, then commit and push.
+1. Create `mods/<name>/` with `.claude-plugin/plugin.json`. For a mod, add `hooks/hooks.json` and its module (see the `mod-authoring` skill).
+2. Add `{ "name": "<name>", "source": "./mods/<name>", "description": "..." }` to `plugins` in `.claude-plugin/marketplace.json`.
+3. Run `claude plugin validate .`, then commit and push.
 
 ## Contribute
 
