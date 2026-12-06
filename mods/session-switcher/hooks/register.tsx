@@ -80,7 +80,7 @@ export const register: Register = on => {
       <Box flexDirection="column">
         {rows.length === 0 && <Text dimColor>No Claude sessions in Terminal.</Text>}
         {rows.map(s => (
-          <Box key={`session-${s.tty}`} flexDirection="row">
+          <Box key={`session-${s.tty}`} flexDirection="row" gap={2}>
             <Button
               key={`session-${s.tty}`}
               onPress={() =>
@@ -98,7 +98,6 @@ export const register: Register = on => {
             <Button
               key={`close-${s.tty}`}
               plain
-              dimColor
               label="✕"
               onPress={() =>
                 // Terminal asks before closing a window with a process still running.
