@@ -67,6 +67,10 @@ export const register: Register = on => {
       .filter(([tty, , comm]) => tty?.startsWith('ttys') && comm === 'claude')
 
     const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
+    // The tty of the Terminal tab in front, so its row can be highlighted.
+    const front = (
+      await $.process.run(['osascript', '-e', 'tell application "Terminal" to tty of selected tab of front window'])
+    ).stdout.trim()
     const rows = await Promise.all(
       procs.map(async ([tty, pid]) => {
         const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
@@ -85,6 +89,7 @@ export const register: Register = on => {
           <Box key={`session-${s.tty}`} flexDirection="row" gap={1}>
             <Button
               key={`session-${s.tty}`}
+              variant={s.tty === front ? 'primary' : 'secondary'}
               onPress={() =>
                 void $.process.run([
                   'osascript',
