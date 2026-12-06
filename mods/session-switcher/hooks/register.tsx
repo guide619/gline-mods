@@ -74,7 +74,7 @@ export const register: Register = on => {
         // Claude writes each process's own state (busy or idle) to ~/.claude/sessions/<pid>.json.
         const meta = `${home}/.claude/sessions/${pid}.json`
         const state = (await $.fs.exists(meta)) ? JSON.parse(await $.fs.read(meta)) : {}
-        return { tty: `/dev/${tty}`, cwd, isRunning: state.status === 'busy', label: labels[tty] }
+        return { tty: `/dev/${tty}`, pid, cwd, isRunning: state.status === 'busy', label: labels[tty] }
       }),
     )
 
@@ -117,10 +117,12 @@ export const register: Register = on => {
                 <Button
                   key={`yes-${s.tty}`}
                   plain
-                  onPress={() => {
+                  onPress={async () => {
                     confirming = undefined
-                    // Terminal may still ask if the session is busy.
-                    void $.process.run([
+                    // Hang up the session first, so Terminal has no running job left to ask about.
+                    await $.process.run(['kill', '-HUP', s.pid])
+                    await $.process.run(['sleep', '1'])
+                    await $.process.run([
                       'osascript',
                       '-e',
                       `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
