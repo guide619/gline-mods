@@ -4,6 +4,22 @@ on:
   push:
     branches: [master]
 jobs:
+  commits:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit subjects are conventional
+        run: |
+          re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'
+          bad=0
+          for s in $(git log --format='%s' origin/${{ github.base_ref }}..HEAD | sed 's/ /_/g'); do
+            s=${s//_/ }
+            echo "$s" | grep -Eq "$re" || { echo "Not conventional: $s"; bad=1; }
+          done
+          exit $bad
   json:
     runs-on: ubuntu-latest
     steps:
