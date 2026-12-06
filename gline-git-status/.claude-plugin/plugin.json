@@ -1,0 +1,1 @@
+{ "name": "gline-git-status", "version": "0.2.0", "description": "Band above the prompt shows the git branch name, changes vs master, sync state and a context bar.", "types": "./types/index.d.ts" }

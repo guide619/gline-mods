@@ -1,0 +1,1 @@
+{ "name": "detail-levels", "version": "0.1.0", "description": "Show every reply at one of five detail levels: full, brief, points, outline, gist. Switch with /detail." }
