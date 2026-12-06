@@ -69,7 +69,7 @@ export const register: Register = on => {
         {rows.length === 0 && <Text dimColor>No sessions yet. Run /session-new.</Text>}
         {rows.map(s => (
           <Button
-            key={s.id}
+            key={`session-${s.id}`}
             onPress={() =>
               void $.process.run([
                 'osascript',
