@@ -28,7 +28,7 @@ Restart Claude Code if a plugin does not show up.
 | detail-levels | Reply detail levels with a click row and `/detail` |
 | done-sound | Chime when a reply finishes |
 | gline-git-status | Band above the prompt: git branch, ticket, changes vs master, sync state and context bar |
-| model-status | Model buttons above the prompt; click or Tab to switch model |
+| model-status | Model and effort buttons above the prompt; click or Tab to switch |
 
 ## Update
 

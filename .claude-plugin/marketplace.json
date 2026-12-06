@@ -5,6 +5,6 @@
     { "name": "detail-levels", "source": "./detail-levels", "description": "Reply detail levels with a click row and /detail" },
     { "name": "done-sound", "source": "./done-sound", "description": "Chime when a reply finishes" },
     { "name": "gline-git-status", "source": "./gline-git-status", "description": "Band above the prompt: git branch, ticket, changes vs master, sync state and context bar" },
-    { "name": "model-status", "source": "./model-status", "description": "Model buttons above the prompt; click or Tab to switch model" }
+    { "name": "model-status", "source": "./model-status", "description": "Model and effort buttons above the prompt; click or Tab to switch" }
   ]
 }
