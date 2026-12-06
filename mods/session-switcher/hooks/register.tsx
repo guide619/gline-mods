@@ -95,20 +95,6 @@ export const register: Register = on => {
               {s.label && <Text color="cyan">{` ${s.label}`}</Text>}
               <Text color="magenta">{` ${s.cwd.split('/').pop()}`}</Text>
             </Button>
-            <Button
-              key={`close-${s.tty}`}
-              plain
-              label="✕"
-              onPress={() =>
-                // Terminal asks before closing a window with a process still running.
-                void $.process.run([
-                  'osascript',
-                  '-e',
-                  `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
-                ])
-              }
-            >
-            </Button>
             <Input
               key={`label-${s.tty}`}
               label="✎"
@@ -123,6 +109,19 @@ export const register: Register = on => {
                 await $.store.set(LABELS, labels)
                 void $.ui.invalidate('ui.render')
               }}
+            />
+            <Button
+              key={`close-${s.tty}`}
+              plain
+              label="✕"
+              onPress={() =>
+                // Terminal asks before closing a window with a process still running.
+                void $.process.run([
+                  'osascript',
+                  '-e',
+                  `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
+                ])
+              }
             />
           </Box>
         ))}
