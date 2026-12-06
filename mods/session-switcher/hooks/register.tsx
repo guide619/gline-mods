@@ -113,7 +113,6 @@ export const register: Register = on => {
             <Button
               key={`close-${s.tty}`}
               plain
-              label="✕"
               onPress={() =>
                 // Terminal asks before closing a window with a process still running.
                 void $.process.run([
@@ -122,7 +121,9 @@ export const register: Register = on => {
                   `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
                 ])
               }
-            />
+            >
+              <Text color="red">✕</Text>
+            </Button>
           </Box>
         ))}
       </Box>
