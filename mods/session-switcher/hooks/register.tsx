@@ -28,7 +28,8 @@ export const register: Register = on => {
     const cwd = e.args.trim() || (await $.session.cwd())
     const script = [
       'tell application "Terminal"',
-      `set t to do script ${appleQuote(`cd ${shellQuote(cwd)} && claude`)}`,
+      // A new tab in the front window, not a new window.
+      `set t to do script ${appleQuote(`cd ${shellQuote(cwd)} && claude`)} in front window`,
       'return tty of t',
       'end tell',
     ].join('\n')
