@@ -41,7 +41,7 @@ test('the pane lists every claude session on a Terminal tty', async ($, on) => {
   await ui.unmount()
 })
 
-test('a row shows running only when its own session is busy', async ($, on) => {
+test('a row shows a green dot only when its own session is busy', async ($, on) => {
   on('command.register', () => ({ value: { command: 'session-new' } }))
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('clock.every', () => ({ value: undefined }))
@@ -65,7 +65,8 @@ test('a row shows running only when its own session is busy', async ($, on) => {
   await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
-  expect((await ui.find({ type: 'Text', text: /running/ }))?.text).toContain('running')
+  const dots = (await ui.findAll({ type: 'Text', text: '●' })).map(t => t.props?.color)
+  expect(dots).toEqual(['green'])
   await ui.unmount()
 })
 

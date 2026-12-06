@@ -130,7 +130,7 @@ export const register: Register = on => {
                 ])
               }}
             >
-              <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
+              <Text color={s.isRunning ? 'green' : 'yellow'}>●</Text>
               {s.label && <Text color="cyan">{` ${s.label}`}</Text>}
               <Text color="magenta">{` ${s.cwd.split('/').pop()}`}</Text>
             </Button>
