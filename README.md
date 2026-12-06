@@ -42,6 +42,10 @@ Restart Claude Code if a plugin does not show up.
 2. Add `{ "name": "<name>", "source": "./<name>", "description": "..." }` to `plugins` in `.claude-plugin/marketplace.json`.
 3. Run `claude plugin validate .`, then commit and push.
 
+## Contribute
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Local testing
 
 ```
