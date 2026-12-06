@@ -5,7 +5,7 @@
     { "name": "detail-levels", "source": "./mods/detail-levels", "description": "Reply detail levels with a click row and /detail" },
     { "name": "done-sound", "source": "./mods/done-sound", "description": "Chime when a reply finishes" },
     { "name": "gline-git-status", "source": "./mods/gline-git-status", "description": "Band above the prompt: git branch, ticket, changes vs master, sync state and context bar" },
-    { "name": "session-switcher", "source": "./mods/session-switcher", "description": "Opens new Claude sessions in Terminal windows and lists every running Claude session with running or idle status; click one to switch to its window." },
+    { "name": "session-switcher", "source": "./mods/session-switcher", "description": "Opens new Claude sessions in Terminal windows and lists every running Claude session with running or idle status and an optional label; click one to switch to its window." },
     { "name": "model-status", "source": "./mods/model-status", "description": "Model and effort buttons above the prompt; click or Tab to switch" }
   ]
 }

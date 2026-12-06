@@ -3,6 +3,8 @@ import type { Register } from 'claude-code'
 const PANE = 'sessions'
 // A session whose transcript was written this recently counts as running.
 const RUNNING_MS = 20_000
+// User labels keyed by tty name (ttys001), so two sessions in one folder can be told apart.
+const LABELS = 'labels'
 
 const appleQuote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
@@ -16,6 +18,10 @@ export const register: Register = on => {
     await $.command.register({
       name: 'session-new',
       description: 'Open a new Claude session in a new Terminal window',
+    })
+    await $.command.register({
+      name: 'session-label',
+      description: 'Label a session in the list: /session-label ttys001 <label> (no label clears it)',
     })
     await $.ui.open({ id: PANE, title: 'Sessions' })
     // Redraw every two seconds so the list and the status dots follow the sessions.
@@ -40,6 +46,18 @@ export const register: Register = on => {
     return { text: `Opened a Claude session in ${cwd}.` }
   })
 
+  on('command.run', { command: 'session-label' }, async ($, e) => {
+    const [id = '', ...words] = e.args.trim().split(/\s+/)
+    const tty = id.replace('/dev/', '')
+    if (!tty.startsWith('ttys')) return { text: 'Usage: /session-label ttys001 <label>' }
+    const label = words.join(' ')
+    const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
+    if (label) labels[tty] = label
+    else delete labels[tty]
+    await $.store.set(LABELS, labels)
+    return { text: label ? `Labelled ${tty} "${label}".` : `Cleared the label on ${tty}.` }
+  })
+
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e)
     const home = (await $.env.get('HOME')) ?? ''
@@ -52,6 +70,7 @@ export const register: Register = on => {
       .map(line => line.trim().split(/\s+/))
       .filter(([tty, , comm]) => tty?.startsWith('ttys') && comm === 'claude')
 
+    const labels: Record<string, string> = (await $.store.get(LABELS)) ?? {}
     const rows = await Promise.all(
       procs.map(async ([tty, pid]) => {
         const lsof = await $.process.run(['lsof', '-a', '-p', pid, '-d', 'cwd', '-Fn'])
@@ -59,7 +78,7 @@ export const register: Register = on => {
         const dir = transcriptDir(home, cwd)
         const files = (await $.fs.exists(dir)) ? await $.fs.list(dir) : []
         const last = Math.max(0, ...files.map(f => f.mtimeMs ?? 0))
-        return { tty: `/dev/${tty}`, cwd, isRunning: now - last < RUNNING_MS }
+        return { tty: `/dev/${tty}`, cwd, isRunning: now - last < RUNNING_MS, label: labels[tty] }
       }),
     )
 
@@ -78,7 +97,7 @@ export const register: Register = on => {
             }
           >
             <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
-            <Text>{` ${s.cwd}`}</Text>
+            <Text>{` ${s.label ? `${s.label} ` : ''}(${s.tty.slice(5)}) ${s.cwd}`}</Text>
           </Button>
         ))}
       </Box>
