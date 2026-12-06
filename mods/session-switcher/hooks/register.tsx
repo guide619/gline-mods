@@ -8,6 +8,8 @@ const appleQuote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
 export const register: Register = on => {
+  // The tty whose close is waiting for a yes in this pane; session-only, so a plain variable.
+  let confirming: string | undefined
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'session-new',
@@ -110,20 +112,47 @@ export const register: Register = on => {
                 void $.ui.invalidate('ui.render')
               }}
             />
-            <Button
-              key={`close-${s.tty}`}
-              plain
-              onPress={() =>
-                // Terminal asks before closing a window with a process still running.
-                void $.process.run([
-                  'osascript',
-                  '-e',
-                  `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
-                ])
-              }
-            >
-              <Text color="red">✕</Text>
-            </Button>
+            {confirming === s.tty ? (
+              <Box key={`close-${s.tty}`} flexDirection="row">
+                <Button
+                  key={`yes-${s.tty}`}
+                  plain
+                  onPress={() => {
+                    confirming = undefined
+                    // Terminal may still ask if the session is busy.
+                    void $.process.run([
+                      'osascript',
+                      '-e',
+                      `tell application "Terminal"\nclose (first window whose tty of selected tab is ${appleQuote(s.tty)})\nend tell`,
+                    ])
+                    void $.ui.invalidate('ui.render')
+                  }}
+                >
+                  <Text color="red">close?</Text>
+                </Button>
+                <Button
+                  key={`no-${s.tty}`}
+                  plain
+                  onPress={() => {
+                    confirming = undefined
+                    void $.ui.invalidate('ui.render')
+                  }}
+                >
+                  <Text>no</Text>
+                </Button>
+              </Box>
+            ) : (
+              <Button
+                key={`close-${s.tty}`}
+                plain
+                onPress={() => {
+                  confirming = s.tty
+                  void $.ui.invalidate('ui.render')
+                }}
+              >
+                <Text color="red">✕</Text>
+              </Button>
+            )}
           </Box>
         ))}
       </Box>
