@@ -103,6 +103,41 @@ test('only the row of the session showing the pane is highlighted, even when fol
   await ui.unmount()
 })
 
+test('clicking a session in a JetBrains IDE brings that IDE forward', async ($, on) => {
+  const launched: string[][] = []
+  on('command.register', () => ({ value: { command: 'session-new' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('session.id', () => ({ value: 'sid-a' }))
+  on('session.cwd', () => ({ value: '/work/demo' }))
+  on('env.get', () => ({ value: '/Users/x' }))
+  on('fs.exists', () => ({ value: false }))
+  on('store.get', () => ({ value: {} }))
+  on('process.run', (_, e) => {
+    if (e.argv[0] === 'ps' && e.argv.includes('-p')) {
+      // The claude process (123) runs under zsh (200), which runs under Rider (300).
+      const parent: Record<string, string> = { '123': '200 claude', '200': '300 /bin/zsh', '300': '1 /Applications/Rider.app/Contents/MacOS/rider' }
+      return { value: { exitCode: 0, stdout: `${parent[e.argv[4]] ?? '1 x'}\n`, stderr: '' } }
+    }
+    if (e.argv[0] === 'ps') {
+      return { value: { exitCode: 0, stdout: 'ttys001 123 claude\n', stderr: '' } }
+    }
+    if (e.argv[0] === 'lsof') {
+      return { value: { exitCode: 0, stdout: 'p123\nfcwd\nn/work/demo\n', stderr: '' } }
+    }
+    launched.push(e.argv)
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+
+  await $.session.start({ cwd: '/work/demo', surface: 'desktop', isInteractive: true })
+
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: `session-/dev/ttys001` })
+  expect(launched).toEqual([['open', '-a', '/Applications/Rider.app']])
+  await ui.unmount()
+})
+
 test('/session-label saves a label per tty and clears it when empty', async ($, on) => {
   let saved: Record<string, string> = { ttys002: 'Old' }
   on('store.get', () => ({ value: saved }))

@@ -7,6 +7,23 @@ const LABELS = 'labels'
 const appleQuote = (s: string) => `"${s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
 const shellQuote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`
 
+// The app bundle a claude process runs under (Terminal, a JetBrains IDE, ...): the first parent that runs from one.
+const hostApp = async (
+  $: { process: { run: (argv: string[]) => Promise<{ stdout: string }> } },
+  pid: string,
+): Promise<string | undefined> => {
+  let current = pid
+  for (let depth = 0; depth < 16 && current && current !== '1'; depth++) {
+    const [ppid = '', ...command] = (await $.process.run(['ps', '-o', 'ppid=,comm=', '-p', current])).stdout
+      .trim()
+      .split(/\s+/)
+    const app = command.join(' ').match(/^(.*?\.app)\//)?.[1]
+    if (app) return app
+    current = ppid
+  }
+  return undefined
+}
+
 export const register: Register = on => {
   // The tty whose close is waiting for a yes in this pane; session-only, so a plain variable.
   let confirming: string | undefined
@@ -99,13 +116,19 @@ export const register: Register = on => {
           >
             <Button
               key={`session-${s.tty}`}
-              onPress={() =>
-                void $.process.run([
+              onPress={async () => {
+                // A session in another app (a JetBrains IDE) has no Terminal window: bring its app forward instead.
+                const app = await hostApp($, s.pid)
+                if (app && !app.endsWith('/Terminal.app')) {
+                  await $.process.run(['open', '-a', app])
+                  return
+                }
+                await $.process.run([
                   'osascript',
                   '-e',
                   `tell application "Terminal"\nactivate\nset frontmost of (first window whose tty of selected tab is ${appleQuote(s.tty)}) to true\nend tell`,
                 ])
-              }
+              }}
             >
               <Text color={s.isRunning ? 'green' : 'yellow'}>{s.isRunning ? '● running' : '● idle'}</Text>
               {s.label && <Text color="cyan">{` ${s.label}`}</Text>}
