@@ -1,1 +1,1 @@
-{ "name": "session-switcher", "version": "0.4.1", "description": "Opens new Claude sessions in Terminal windows and lists every running Claude session with running or idle status and an optional label; click one to switch to its window." }
+{ "name": "session-switcher", "version": "0.4.2", "description": "Opens new Claude sessions in Terminal windows and lists every running Claude session with running or idle status and an optional label; click one to switch to its window." }

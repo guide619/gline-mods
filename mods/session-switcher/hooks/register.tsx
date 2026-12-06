@@ -103,7 +103,8 @@ export const register: Register = on => {
             </Button>
             <Input
               key={`label-${s.tty}`}
-              placeholder={s.label ? 'edit label' : 'add label'}
+              label="✎"
+              placeholder={s.label ? s.label : 'label'}
               submitLabel="save"
               onSubmit={text => void $.command.run({ command: 'session-label', args: `${s.tty} ${text}` })}
             />
